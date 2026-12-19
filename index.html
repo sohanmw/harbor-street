@@ -734,7 +734,7 @@ function buildPeriod(){
 
   // parked cars
   const pcols=['#b3262d','#1d3c6b','#c9ccd1','#15171b','#e8e8ea','#2e5d3a','#6b6f78','#7a3b8c'];
-  [-1,1].forEach(s=>{for(let k=0;k<10;k++){if(s>0&&k===1)continue;if(R()<.4)continue;const z=6+12*k+rr(-1.4,1.4);const c=makeCar(pick(pcols),false);c.position.set(s*5.75+rr(-.12,.12),0,z);c.rotation.y=s<0?0:PI;G.add(c)}});
+  [-1,1].forEach(s=>{for(let k=0;k<10;k++){if((s>0&&k===1)||(s<0&&k===2))continue;if(R()<.4)continue;const z=6+12*k+rr(-1.4,1.4);const c=makeCar(pick(pcols),false);c.position.set(s*5.75+rr(-.12,.12),0,z);c.rotation.y=s<0?0:PI;G.add(c)}});
 
   mergeStatic(G);
   ['r','y','g'].forEach(k=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sigPos[k],3));G.add(new THREE.Points(g,sigGl[k]))});
@@ -1074,6 +1074,23 @@ function loadFerrari(){
       v.g.children.forEach(c=>{if(c.isMesh&&c.material!==coneMat&&c.material!==lampOn)c.visible=false});
       v.g.add(ferrariInst(a[1],true))});
     const pk=ferrariInst('#e6c200',false);pk.position.set(5.75,0,18);pk.rotation.y=PI;scene.add(pk);
+  },undefined,()=>{});
+}
+
+// ---------- delivery van: Cesium Milk Truck (Khronos sample assets, CC BY 4.0)
+let milkProto=null;
+function loadMilk(){
+  if(!THREE.GLTFLoader)return;
+  new THREE.GLTFLoader().load('assets/milktruck.glb',gl=>{
+    const root=gl.scene;root.updateMatrixWorld(true);
+    const b=new THREE.Box3().setFromObject(root),cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;
+    root.position.set(-cx,-b.min.y,-cz);
+    root.traverse(o=>{if(o.isMesh&&o.material&&o.material.envMapIntensity!==undefined){o.material.envMapIntensity=.9;o.material.roughness=Math.min(o.material.roughness===undefined?.6:o.material.roughness,.7)}});
+    milkProto=new THREE.Group();milkProto.add(root);
+    [5,20].forEach(i=>{const v=veh[i];if(!v||v.bike||v.half>4)return;
+      v.g.children.forEach(c=>{if(c.isMesh&&c.material!==coneMat&&c.material!==lampOn)c.visible=false});
+      v.g.add(milkProto.clone(true))});
+    const pk=milkProto.clone(true);pk.position.set(-5.75,0,30);scene.add(pk);
   },undefined,()=>{});
 }
 // ---------- signal
@@ -1436,7 +1453,7 @@ function frame(now){
   pass(mComp,null);
   if(!started){started=true;const l=document.getElementById('load');l.style.opacity=0;setTimeout(()=>l.remove(),900)}
 }
-hud();loadFerrari();requestAnimationFrame(frame);
+hud();loadFerrari();loadMilk();requestAnimationFrame(frame);
 }
 })();
 </script>
