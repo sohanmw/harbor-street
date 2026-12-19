@@ -91,7 +91,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;str
 (function(){
 "use strict";
 setTimeout(main,40);
-function main(){
+async function main(){
 const P=120,PI=Math.PI;
 const TEST=location.hash==='#test';
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
@@ -114,6 +114,15 @@ if(TEST){window.__r=renderer;renderer.info.autoReset=false}
 el.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.toneMapping=THREE.NoToneMapping;
 const AN=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+// photographic Poly Haven textures (CC0), loaded before the world is built; procedural fallbacks if missing
+const loadImg=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+const PH={};
+await Promise.all(['road_diff','road_nor','road_rough','pave_diff','pave_nor','pave_rough'].map(async k=>{PH[k]=await loadImg('assets/tex/'+k+'.jpg')}).concat(['brick','conc','plas'].map(async k=>{PH['det_'+k]=await loadImg('assets/tex/det_'+k+'.png')})));
+function phTex(img,rx,ry,srgb){const t=new THREE.Texture(img);t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=AN;if(srgb)t.encoding=THREE.sRGBEncoding;t.repeat.set(rx,ry);return t}
+function groundProps(pre,rx,ry,rough){
+  if(!PH[pre+'_diff']||!PH[pre+'_nor']||!PH[pre+'_rough'])return null;
+  return {map:phTex(PH[pre+'_diff'],rx,ry,true),normalMap:phTex(PH[pre+'_nor'],rx,ry,false),roughnessMap:phTex(PH[pre+'_rough'],rx,ry,false),roughness:rough||1,normalScale:new THREE.Vector2(1,1)}
+}
 const gl2=renderer.capabilities.isWebGL2;
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(C('#2b2a44'),0.0105);
@@ -270,7 +279,9 @@ function facadeMat(kind,seed){
   bg.fillStyle='#808080';bg.fillRect(0,0,S,S);
   e.fillStyle='#000';e.fillRect(0,0,S,S);
   const base=new THREE.Color(wallCols[kind]);
-  if(isBrick){
+  const detImg=PH[isBrick?'det_brick':kind==='concrete'?'det_conc':isGlass?'':'det_plas'];
+  if(isBrick&&detImg){const id0=g.getImageData(0,0,S,S),d0=id0.data;for(let i=0;i<d0.length;i+=4){const n=(fr()-.5)*10;d0[i]+=n;d0[i+1]+=n;d0[i+2]+=n}g.putImageData(id0,0,0);bg.fillStyle='#808080'}
+  else if(isBrick){
     for(let y=0,row=0;y<S;y+=6,row++){const off=(row%2)*9;
       for(let x=-off;x<S;x+=18){
         const j=rf(-.13,.13),col=base.clone().offsetHSL(rf(-.012,.012),rf(-.06,.04),j);
@@ -356,7 +367,19 @@ function facadeMat(kind,seed){
     for(let r=0;r<4;r++){const y=r*CL+CL-12;g.fillStyle='rgba(230,224,210,.20)';g.fillRect(0,y,S,10);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y+10,S,2);bg.fillStyle='#a0a0a0';bg.fillRect(0,y,S,10)}
   }
   const mk=(cv,enc)=>{const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=AN;if(enc)t.encoding=THREE.sRGBEncoding;return t};
-  return new THREE.MeshStandardMaterial({map:mk(c,1),emissiveMap:mk(ec,1),emissive:new THREE.Color(1,1,1),emissiveIntensity:1.1,roughness:1,roughnessMap:mk(rc),metalness:isGlass?.25:0,bumpMap:mk(bc),bumpScale:2.2,envMapIntensity:isGlass?1.1:.85});
+  const rTex=mk(rc);
+  const mat=new THREE.MeshStandardMaterial({map:mk(c,1),emissiveMap:mk(ec,1),emissive:new THREE.Color(1,1,1),emissiveIntensity:1.1,roughness:1,roughnessMap:rTex,metalness:isGlass?.25:0,bumpMap:mk(bc),bumpScale:2.2,envMapIntensity:isGlass?1.1:.85});
+  if(detImg){
+    const dt=new THREE.Texture(detImg);dt.needsUpdate=true;dt.wrapS=dt.wrapT=THREE.RepeatWrapping;dt.anisotropy=AN;
+    const K=isBrick?1:.6,B=isBrick?1.5:.8,DS=isBrick?7:5;
+    mat.onBeforeCompile=sh=>{
+      sh.uniforms.tDet={value:dt};sh.uniforms.tMask={value:rTex};sh.uniforms.dK={value:K};sh.uniforms.dB={value:B};sh.uniforms.dS={value:DS};
+      const decl='uniform sampler2D tDet,tMask;uniform float dK,dB,dS;float wallM(vec2 u){return smoothstep(.55,.8,texture2D(tMask,u).g);}\n';
+      const bp=THREE.ShaderChunk.bumpmap_pars_fragment.replace(/texture2D\( bumpMap, ([^)]*?) \)\.x/g,'(texture2D( bumpMap, $1 ).x+dB*wallM($1)*(texture2D(tDet,($1)*dS).a-.5))');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <bumpmap_pars_fragment>',decl+bp).replace('#include <map_fragment>','#include <map_fragment>\n{vec4 d4=texture2D(tDet,vUv*dS);diffuseColor.rgb*=mix(vec3(1.),d4.rgb*2.,dK*wallM(vUv));}');
+    };
+  }
+  return mat;
 }
 const facades={};kinds.forEach((k,i)=>facades[k]=facadeMat(k,9100+i*37));
 const roofMat=new THREE.MeshStandardMaterial({color:C('#1b1b22'),roughness:1});
@@ -623,9 +646,9 @@ function buildPeriod(){
   const plane=(w,h,mat,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.x=rx||0;m.rotation.y=ry||0;G.add(m);return m};
   const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);G.add(m);return m};
   plane(120,P,new THREE.MeshStandardMaterial({color:C('#17161c'),roughness:1}),0,-.02,P/2,-PI/2);
-  plane(14,P,wet(new THREE.MeshStandardMaterial({map:asphalt(),roughness:.38,metalness:.05,envMapIntensity:.9}),1),0,0,P/2,-PI/2);
+  plane(14,P,wet(new THREE.MeshStandardMaterial(groundProps('road',14/3.2,P/3.2,.9)?Object.assign(groundProps('road',14/3.2,P/3.2,.9),{color:C('#8c8c90'),metalness:.05,envMapIntensity:.9}):{map:asphalt(),roughness:.38,metalness:.05,envMapIntensity:.9}),1),0,0,P/2,-PI/2);
   plane(14,P,new THREE.MeshStandardMaterial({map:markings(),transparent:true,roughness:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,envMapIntensity:.8}),0,.01,P/2,-PI/2);
-  const swMat=wet(new THREE.MeshStandardMaterial({map:paving(),color:C('#a8a8b0'),roughness:.5,envMapIntensity:.7}),.4);
+  const swMat=wet(new THREE.MeshStandardMaterial(groundProps('pave',5/2.6,P/2.6,.95)?Object.assign(groundProps('pave',5/2.6,P/2.6,.95),{color:C('#cfcfd6'),envMapIntensity:.7}):{map:paving(),color:C('#a8a8b0'),roughness:.5,envMapIntensity:.7}),.4);
   [-1,1].forEach(s=>{box(5,.15,P,swMat,s*9.5,.075,P/2);box(.25,.16,P,stoneMat,s*7.1,.08,P/2)});
 
   [-1,1].forEach(s=>{
@@ -756,8 +779,8 @@ function bPart(w,h,d,cx,cy,cz,kind,fx){
   const geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv,fd=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*fd[f][0]/12+(fx||0),uv.getY(k)*fd[f][1]/12-.375)}
   const m=new THREE.Mesh(geo,facades[kind]);m.position.set(cx,cy,cz);scene.add(m);return m}
-const xrAs=asphalt();xrAs.repeat.set(4.7,.5);
-const xroadMat=wet(new THREE.MeshStandardMaterial({map:xrAs,roughness:.38,metalness:.05,envMapIntensity:.9}),1);
+const xrG=groundProps('road',4.7*5/3.2,.5*5/3.2,.9);const xrAs=xrG?null:asphalt();if(xrAs)xrAs.repeat.set(4.7,.5);
+const xroadMat=wet(new THREE.MeshStandardMaterial(xrG?Object.assign(xrG,{color:C('#8c8c90'),metalness:.05,envMapIntensity:.9}):{map:xrAs,roughness:.38,metalness:.05,envMapIntensity:.9}),1);
 const swk2=wet(new THREE.MeshStandardMaterial({color:C('#8c8c96'),roughness:.5,envMapIntensity:.7}),.4);
 const stripM=new THREE.MeshBasicMaterial({color:C('#ffb870')}),whiteM=new THREE.MeshBasicMaterial({color:C('#cfcfd4')});
 const endGl=[];
