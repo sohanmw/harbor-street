@@ -553,7 +553,7 @@ function mkAxle(r,xo,w){const parts=[],rr=r*.68,hw=w/2;
     const prof=[[rr*.9,-hw],[r*.86,-hw],[r*.97,-hw*.85],[r,-hw*.5],[r,hw*.5],[r*.97,hw*.85],[r*.86,hw],[rr*.9,hw]].map(p=>new THREE.Vector2(p[0],p[1]));
     let g=new THREE.LatheGeometry(prof,24);g.rotateZ(PI/2);colorize(g,'#111113');parts.push(xf(g,s*xo,0,0));
     g=new THREE.CylinderGeometry(rr*.98,rr*.98,.03,20);g.rotateZ(PI/2);colorize(g,'#2a2c31');parts.push(xf(g,s*(xo+hw*.62),0,0));
-    for(let k=0;k<5;k++){g=new THREE.BoxGeometry(.024,.05,rr*1.7);colorize(g,'#c3c7cd');parts.push(xf(g,s*(xo+hw*.8),0,0,k*PI*2/5,0,0))}
+    for(let k=0;k<5;k++){g=new THREE.BoxGeometry(.03,.07,rr*1.7);colorize(g,'#8d9199');parts.push(xf(g,s*(xo+hw*.8),0,0,k*PI*2/5,0,0))}
     g=new THREE.CylinderGeometry(.05,.05,.04,10);g.rotateZ(PI/2);colorize(g,'#d6d9de');parts.push(xf(g,s*(xo+hw*.86),0,0));
   });
   return mergeG(parts)}
@@ -750,7 +750,7 @@ function buildBus(){
   seated(VC,.6,1.0,4.28,{drive:true,shirt:'#4a6a8a'});
   VC.box(vcMat,.05,.03,10.2,0,1.0,0,'#00000000'.slice(0,7));
   T.paint=T.gPaintBase;T.gGlass=mergeG(GL);T.gExtra=mergeG(PB);T.gTrim=TR.get(trimVC);T.gLamp=mergeG(LP);T.vcStatic=VC.get(vcMat);
-  T.seats=seats;T.axF=getAxle(.52,1.07,.3);T.axR=getAxle(.52,1.07,.3);
+  T.seats=seats;T.axF=getAxle(.52,.97,.3);T.axR=getAxle(.52,.97,.3);
   return T}
 function busPax(T){ // three cumulative groups of passengers
   const idx=T.seats.map((s,i)=>i).sort(()=>Math.random()-.5),groups=[new Bld(),new Bld(),new Bld()];
