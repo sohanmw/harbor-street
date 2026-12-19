@@ -546,7 +546,7 @@ function loftCabin(T){
   gg.setAttribute('position',pa);gg.setIndex(iG);gg.computeVertexNormals();
   gr.setAttribute('position',pa);gr.setIndex(iR);gr.computeVertexNormals();
   // A pillars along the windscreen edge
-  const bars=[];[-1,1].forEach(s=>{let prev=null;for(let q=0;q<=5;q++){const z=c.zB+(c.zA-c.zB)*(q/5),r=cabRing(T,z),p=s<0?r[2]:r[6],v=new THREE.Vector3(p[0],p[1],z);if(prev)bars.push(barG(prev,v,.07,.07));prev=v}});
+  const bars=[];[-1,1].forEach(s=>{let prev=null;for(let q=0;q<=5;q++){const z=c.zB+(c.zA-c.zB)*(q/5),r=cabRing(T,z),p=s<0?r[2]:r[6],v=new THREE.Vector3(p[0]*.985,p[1]-.01,z);if(prev)bars.push(barG(prev,v,.05,.05));prev=v}});
   return{glass:gg,roof:gr,bars}}
 function mkAxle(r,xo,w){const parts=[],rr=r*.68,hw=w/2;
   [-1,1].forEach(s=>{
@@ -570,7 +570,7 @@ function seated(B,x,hy,z,o){o=o||{};
   B.cyl(vcMat,.045,.05,.09,6,x,hy+.64,z-.005,sk);
   B.sph(vcMat,.103,x,hy+.77,z+.005,sk,.92,1.12,1.02,10,8);
   B.sph(vcMat,.112,x,hy+.795,z-.012,hr,.94,1.08,1.04,10,6);
-  const ar=(sx)=>{const sP=new THREE.Vector3(x+sx*.2,hy+.56,z-.02),hP=o.drive?new THREE.Vector3(x+sx*.13,hy+.5,z+.46):new THREE.Vector3(x+sx*.15,hy+.2,z+.28);
+  const ar=(sx)=>{const sP=new THREE.Vector3(x+sx*.2,hy+.56,z-.02),hP=o.wheel?new THREE.Vector3(o.wheel.x+sx*.77*o.wheel.R,o.wheel.y+.64*o.wheel.R*Math.cos(o.wheel.a),o.wheel.z+.64*o.wheel.R*Math.sin(o.wheel.a)):o.drive?new THREE.Vector3(x+sx*.13,hy+.5,z+.46):new THREE.Vector3(x+sx*.15,hy+.2,z+.28);
     B.bar(vcMat,sP,hP,.075,.075,sh);B.box(vcMat,.06,.05,.08,hP.x,hP.y,hP.z+.02,sk)};
   ar(-1);ar(1)}
 const TYPE_DEFS={
@@ -598,7 +598,7 @@ const TYPE_DEFS={
     top:[[-2.7,.8],[-1.05,.8],[-.92,1.04],[0,1.04],[.6,1.06],[1.3,1.08],[1.9,1.03],[2.3,.95],[2.66,.86]],
     bot:[[-2.7,.5],[-2.55,.4],[-2.0,.34],[-1.5,.3],[1.5,.3],[2.0,.34],[2.45,.4],[2.66,.46]],
     eTop:3.2,eBot:6,tumble:.05,cab:{zA:.78,zB:.1,zC:-.52,zD:-.92,H:.7,zS:-.82,pil:[-.12],taper:.28,it:3},
-    wh:{zf:1.8,zr:-1.55,r:.37},seat:{hy:.78,fz:.05,rows:[-.5]},bed:[-2.7,-1.0]}
+    wh:{zf:1.8,zr:-1.55,r:.37},seat:{hy:.78,fz:-.2,rows:[]},bed:[-2.7,-1.0]}
 };
 const TYPES={};
 function pickType(){const r=Math.random();return r<.3?'sedan':r<.52?'hatch':r<.82?'suv':r<.91?'van':'pickup'}
@@ -632,7 +632,7 @@ function buildType(d,name){
   TR.box(trimVC,hwr*1.1,.014,.062,0,ryc-.01,T.zr+.004,'#c3c7cd');
   const wz=[T.wh.zf,T.wh.zr],wy=T.wh.r,sl=T.wh.zf-T.wh.zr;
   [-1,1].forEach(s=>{
-    wz.forEach(z=>{const x=surfX(T,z,wy+.28);const g=new THREE.CircleGeometry(wy*1.34,18);g.rotateY(s*PI/2);colorize(g,'#060607');TR.put(trimVC,xf(g,s*(x+.006),wy,z))});
+    wz.forEach(z=>{const x=surfX(T,z,wy+.2);const g=new THREE.CircleGeometry(wy*1.22,18);g.rotateY(s*PI/2);colorize(g,'#060607');TR.put(trimVC,xf(g,s*(x+.004),wy,z))});
     const xs=surfX(T,0,T.bot(0)+.16);TR.box(trimVC,.04,.1,sl*.62,s*(xs-.005),T.bot(0)+.15,(T.wh.zf+T.wh.zr)/2,'#0e0e11');
     [c.zA-.12,c.pil[0],c.pil[0]-.78].forEach((z,i)=>{if(i===2&&name==='hatch')return;const x=surfX(T,z,T.top(z)-.3);TR.box(trimVC,.012,.5,.012,s*(x+.004),T.top(z)-.3,z,'#0b0b0d')});
     [c.pil[0]+.5,c.pil[0]-.3].forEach(z=>{const x=surfX(T,z,T.top(z)-.12);TR.box(trimVC,.03,.025,.15,s*(x+.012),T.top(z)-.12,z,'#d0d4da')});
@@ -648,7 +648,7 @@ function buildType(d,name){
   VC.box(vcMat,.5,.115,.014,0,T.bot(T.zf)+.26,T.zf+.002,'#e6e4da');VC.box(vcMat,.5,.115,.014,0,ryc-.1,T.zr-.002,'#e6e4da');
   T.vcStatic=VC.get(vcMat);
   // wheels
-  T.axF=getAxle(T.wh.r,surfX(T,T.wh.zf,wy+.2)-.095);T.axR=getAxle(T.wh.r,surfX(T,T.wh.zr,wy+.2)-.095);
+  T.axF=getAxle(T.wh.r,surfX(T,T.wh.zf,wy+.2)-.15);T.axR=getAxle(T.wh.r,surfX(T,T.wh.zr,wy+.2)-.15);
   T.wheelsStatic=mergeG([xf(T.axF,0,wy,T.wh.zf),xf(T.axR,0,wy,T.wh.zr)]);
   // interior fixtures
   const IN=new Bld(),s=T.seat,hy=s.hy;
@@ -658,7 +658,7 @@ function buildType(d,name){
     const dzz=c.zA-.3,dtop=T.top(dzz);I.box(vcMat,T.hwf(dzz)*1.78,.14,.4,0,dtop+.0,dzz,'#18181b');
     I.box(vcMat,.5,.07,.1,.37,dtop+.1,dzz+.1,'#0e0e10');
     I.box(vcMat,.18,.05,.04,0,T.top(c.zB)+.0+c.H-.1,c.zB-.1,'#101012');
-    const wg=new THREE.TorusGeometry(.17,.017,6,18);colorize(wg,'#141416');I.put(vcMat,xf(wg,.37,dtop+.1,s.fz+.5,-.9,0,0));
+    const wg=new THREE.TorusGeometry(.17,.017,6,18);colorize(wg,'#141416');I.put(vcMat,xf(wg,.37,hy+.4,s.fz+.5,.4,0,0));
     I.box(vcMat,.2,.14,.55,0,hy+.05,s.fz+.05,'#202024');return I.get(vcMat)};
   T.seatsDark=mkSeats('#25252a');T.seatsBeige=mkSeats('#b9ab8e');
   return T}
@@ -674,7 +674,7 @@ function makeCar(col,moving,tn,opt){
   const parts=[T.vcStatic,Math.random()<.3?T.seatsBeige:T.seatsDark];if(T.gDeck)parts.push(T.gDeck);
   const B=new Bld(),s=T.seat,hy=s.hy;
   if(moving){
-    seated(B,.37,hy,s.fz,{drive:true});
+    seated(B,.37,hy,s.fz,{drive:true,wheel:{x:.37,y:hy+.4,z:s.fz+.5,R:.17,a:.4}});
     if(Math.random()<.4)seated(B,-.37,hy,s.fz,{});
     s.rows.forEach((z,ri)=>{if(Math.random()<(ri?.15:.3)){const side=Math.random()<.5?-1:1;seated(B,side*.4,hy,z,{})}if(Math.random()<.12)seated(B,-.0,hy,z,{})})}
   const pp=B.get(vcMat);if(pp)parts.push(pp);
@@ -746,15 +746,15 @@ function buildBus(){
   // driver cab
   VC.box(vcMat,.5,.12,.5,.6,1.44,4.28,'#1c1c20');VC.box(vcMat,.5,.62,.09,.6,1.75,4.04,'#1c1c20',-.1);
   VC.box(vcMat,1.9,.5,.5,0,1.28,5.2,'#17171a');
-  const wg=new THREE.TorusGeometry(.2,.02,6,18);colorize(wg,'#121214');VC.put(vcMat,xf(wg,.6,1.78,4.82,-1.0,0,0));
-  seated(VC,.6,1.0,4.28,{drive:true,shirt:'#4a6a8a'});
+  const wg=new THREE.TorusGeometry(.2,.02,6,18);colorize(wg,'#121214');VC.put(vcMat,xf(wg,.6,1.82,4.8,1.0,0,0));
+  seated(VC,.6,1.42,4.28,{drive:true,shirt:'#4a6a8a',wheel:{x:.6,y:1.82,z:4.8,R:.2,a:1.0}});
   VC.box(vcMat,.05,.03,10.2,0,1.0,0,'#00000000'.slice(0,7));
   T.paint=T.gPaintBase;T.gGlass=mergeG(GL);T.gExtra=mergeG(PB);T.gTrim=TR.get(trimVC);T.gLamp=mergeG(LP);T.vcStatic=VC.get(vcMat);
   T.seats=seats;T.axF=getAxle(.52,.97,.3);T.axR=getAxle(.52,.97,.3);
   return T}
 function busPax(T){ // three cumulative groups of passengers
   const idx=T.seats.map((s,i)=>i).sort(()=>Math.random()-.5),groups=[new Bld(),new Bld(),new Bld()];
-  idx.slice(0,15).forEach((si,n)=>{const s=T.seats[si];seated(groups[n%3],s[0],1.0,s[1]-.04,{})});
+  idx.slice(0,15).forEach((si,n)=>{const s=T.seats[si];seated(groups[n%3],s[0],1.42,s[1],{})});
   standing(groups[2],-.15,-1.0,1.0,true);standing(groups[1],.1,3.6,1.0,true);standing(groups[2],-.2,.9,1.0,false);
   return groups.map(b=>b.get(vcMat))}
 function makeBus(col){
