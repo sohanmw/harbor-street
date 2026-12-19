@@ -903,11 +903,11 @@ function makeScooter(){
 function makeBike(){return Math.random()<.65?makeBicycle():makeScooter()}
 
 // ---------- pedestrians
-const torsoG=new THREE.CylinderGeometry(.19,.23,.62,10);torsoG.translate(0,1.13,0);
-const headG=new THREE.SphereGeometry(.115,12,10);headG.translate(0,1.56,0);
-const hatG=new THREE.SphereGeometry(.125,12,8,0,PI*2,0,PI*.55);hatG.translate(0,1.58,0);
-const legG=new THREE.CylinderGeometry(.075,.065,.82,8);legG.translate(0,-.41,0);
-const armG=new THREE.CylinderGeometry(.05,.045,.58,8);armG.translate(0,-.29,0);
+const torsoG=(()=>{const g=new THREE.CylinderGeometry(.205,.17,.6,12);g.scale(1,1,.62);g.translate(0,1.14,0);return colorize(g,'#ffffff')})();
+const headG=(()=>{const h=new THREE.SphereGeometry(.105,14,12);h.scale(.92,1.12,1);h.translate(0,1.58,0);const n=new THREE.CylinderGeometry(.04,.046,.1,8);n.translate(0,1.46,0);return mergeG([colorize(h,'#ffffff'),colorize(n,'#ffffff')])})();
+const hatG=(()=>{const g=new THREE.SphereGeometry(.116,12,8,0,PI*2,0,PI*.58);g.scale(.95,1.1,1.04);g.translate(0,1.59,-.008);return colorize(g,'#ffffff')})();
+const legG=(()=>{const l=new THREE.CylinderGeometry(.078,.06,.76,8);l.translate(0,-.38,0);const hip=new THREE.SphereGeometry(.088,8,6);const sh=new THREE.BoxGeometry(.1,.07,.23);sh.translate(0,-.79,.05);return mergeG([colorize(l,'#ffffff'),colorize(hip,'#ffffff'),colorize(sh,'#141416')])})();
+const armG=(()=>{const g=new THREE.CylinderGeometry(.052,.042,.58,8);g.translate(0,-.29,0);return colorize(g,'#ffffff')})();
 const umbG=new THREE.ConeGeometry(.64,.28,14,1,true);umbG.translate(0,2.05,0);
 const handG=new THREE.CylinderGeometry(.012,.012,.95,5);handG.translate(0,1.6,0);
 const pedBlobG=new THREE.PlaneGeometry(.9,.9);pedBlobG.rotateX(-PI/2);
@@ -965,6 +965,13 @@ function gbox(G,w,h,d,mat,x,y,z,tile){const g=new THREE.BoxGeometry(w,h,d),uv=g.
 // ---------- the static street, one period long
 const DX=5;
 const STEAM=[{x:-4.25,z:37,y:.05},{x:4.25,z:97,y:.05},{x:-16.25,z:105,y:1.45},{x:16.25,z:45,y:1.45}];
+const bayMat=(function(){const c=document.createElement('canvas');c.width=128;c.height=512;const g=c.getContext('2d');
+  g.strokeStyle='rgba(232,200,60,.95)';g.lineWidth=7;g.setLineDash([]);g.strokeRect(6,6,116,500);
+  g.fillStyle='rgba(255,255,255,.92)';g.font='bold 70px Arial';g.textAlign='center';g.textBaseline='middle';g.save();g.translate(64,256);g.rotate(PI/2);g.fillText('BUS',0,0);g.restore();
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})})();
+const busSignMat=(function(){const c=document.createElement('canvas');c.width=64;c.height=76;const g=c.getContext('2d');g.fillStyle='#1b5fb0';g.fillRect(0,0,64,76);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(3,3,58,70);
+  g.fillStyle='#fff';g.fillRect(14,14,36,26);g.fillStyle='#1b5fb0';g.fillRect(18,18,28,10);g.fillStyle='#fff';g.font='bold 16px Arial';g.textAlign='center';g.fillText('BUS',32,64);
+  return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})})();
 function buildPeriod(){
   const G=new THREE.Group();
   const lampP=[],lampC=[],bulbP=[],bulbC=[],signP=[],signC=[];
@@ -1024,8 +1031,8 @@ function buildPeriod(){
 
   // green verge: a broadleaf tree every 10 m and shrub beds between the lamps
   [-1,1].forEach(s=>{
-    for(let n=0;n<12;n++){const z=5+10*n;addTree(G,s*12.8,z,rr(.82,1.0))}
-    for(let n=0;n<6;n++){const z=20*n+(s>0?0:10);if(z<1)continue;addShrub(G,s*12.8,z,.7,.42,2.2);addShrub(G,s*12.8,z+5,.6,.36,1.2)}
+    for(let n=0;n<12;n++){const z=5+10*n,sc=rr(.82,1.0);if((s<0&&z===95)||(s>0&&z===35))continue;addTree(G,s*12.8,z,sc)}
+    for(let n=0;n<6;n++){const z=20*n+(s>0?0:10);if(z<1)continue;addShrub(G,s*12.8,z,.7,.42,2.2);if(!((s<0&&z+5===95)||(s>0&&z+5===35)))addShrub(G,s*12.8,z+5,.6,.36,1.2)}
   });
 
   for(let i=0;i<6;i++){
@@ -1037,15 +1044,18 @@ function buildPeriod(){
   }
 
   // bus shelters with queues
-  [[-1,15],[1,65]].forEach(sp=>{
+  [[-1,95],[1,35]].forEach(sp=>{
     const s=sp[0],z=sp[1],ry=s<0?PI/2:-PI/2;
+    {const bl=new THREE.Mesh(new THREE.PlaneGeometry(2.7,11.6),bayMat);bl.rotation.set(-PI/2,0,s<0?PI:0);bl.position.set(s*10.75,.045,z-s*-4.15*(s<0?1:-1)*-1);G.add(bl);
+     const sd=-s,cz=z+(s<0?-4.15:4.15);bl.position.z=cz;
+     box(.07,2.7,.07,poleMat,s*13.0,1.35,z+(s<0?3.2:-3.2));
+     const sg=new THREE.Mesh(new THREE.PlaneGeometry(.55,.65),busSignMat);sg.position.set(s*12.96,2.45,z+(s<0?3.2:-3.2));sg.rotation.y=s<0?PI/2:-PI/2;G.add(sg)}
     box(1.5,.12,3.4,poleMat,s*14.5,2.55,z);
     [-1.6,1.6].forEach(dz=>box(.07,2.5,.07,poleMat,s*15.05,1.3,z+dz));
     plane(3.2,2.3,glassPanel,s*15.05,1.25,z,0,ry);plane(2.4,1.6,adMat,s*14.98,1.35,z,0,ry);
     box(.45,.07,2.4,woodMat,s*14.6,.6,z);glow(signP,signC,s*14.9,1.4,z,'#9a2f66');
     const sl=new THREE.Mesh(new THREE.PlaneGeometry(9,9),spillMats[1]);sl.rotation.x=-PI/2;sl.position.set(s*13.9,.17,z);G.add(sl);
-    for(let k=-1;k<=1;k++){if(k===0&&R()<.3)continue;const pd=makePed(stR);pd.g.position.set(s*14.25,.15,z+k*.9+rr(-.2,.2));pd.g.rotation.y=-s*PI/2+rr(-.3,.3);G.add(pd.g);
-      const u=new THREE.Mesh(umbGeoFor(pick(umbCols)),umbStatic);u.position.copy(pd.g.position);u.rotation.y=pd.g.rotation.y;u.visible=true;G.add(u)}
+    for(let k=-1;k<=1;k++){if(k===0&&R()<.3)continue;const pd=makePed(stR);rr(-.2,.2);rr(-.3,.3);pick(umbCols)}
   });
 
   // food carts
@@ -1077,7 +1087,7 @@ function buildPeriod(){
 
   // parked cars
   const pcols=['#b3262d','#1d3c6b','#c9ccd1','#15171b','#e8e8ea','#2e5d3a','#6b6f78','#7a3b8c'];
-  [-1,1].forEach(s=>{for(let k=0;k<10;k++){if(k<1||(s>0&&k===7)||(s<0&&k===8))continue;if(R()<.4)continue;const z=6+12*k+rr(-1.4,1.4);const c=makeCar(pick(pcols),false);c.position.set(s*10.75+rr(-.12,.12),0,z);c.rotation.y=s<0?0:PI;G.add(c)}});
+  [-1,1].forEach(s=>{for(let k=0;k<10;k++){if(k<1||(s>0&&k===7)||(s<0&&k===8))continue;if(R()<.4)continue;const z=6+12*k+rr(-1.4,1.4);const c=makeCar(pick(pcols),false);c.position.set(s*10.75+rr(-.12,.12),0,z);c.rotation.y=s<0?0:PI;if((s<0&&z>82&&z<99)||(s>0&&z>30&&z<48))continue;G.add(c)}});
 
   mergeStatic(G);
   ['r','y','g'].forEach(k=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sigPos[k],3));G.add(new THREE.Points(g,sigGl[k]))});
@@ -1346,24 +1356,27 @@ function ribbon(fr,l0,l1,y,mat){const pos=[],idx=[];fr.forEach(F=>{pos.push(F.x+
 
 
 // ---------- dynamic people (all drawn as instanced parts)
-const peds=[],NP=44,NC=6,NI=NP+NC;
-const instMat=new THREE.MeshStandardMaterial({roughness:.85,envMapIntensity:.4});
+const peds=[],NP=44,NC=6,NBP=18,NI=NP+NC+NBP;
+const BSTOPS=[];for(let k=0;k<3;k++){BSTOPS.push({s:-1,z:95+120*k,dir:1,leg:0,open:false});BSTOPS.push({s:1,z:35+120*k,dir:-1,leg:6,open:false})}
+const instMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.4});
 const umbInstMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide});
 function mkInst(geo,mat){const m=new THREE.InstancedMesh(geo,mat,NI);m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m);return m}
 const umbCan=new THREE.ConeGeometry(.64,.28,14,1,true);umbCan.translate(0,2.05,0);
 const iTorso=mkInst(torsoG,instMat),iHead=mkInst(headG,instMat),iHat=mkInst(hatG,instMat),iLL=mkInst(legG,instMat),iLR=mkInst(legG,instMat),iAL=mkInst(armG,instMat),iAR=mkInst(armG,instMat),iUmb=mkInst(mergeG([colorize(umbCan,'#ffffff'),colorize(handG.clone(),'#1a1a1e')]),umbInstMat);
 const inst=[iTorso,iHead,iHat,iLL,iLR,iAL,iAR,iUmb];
-function addPed(type){
+function addPed(type,si){
   const i=peds.length,jc=mpick(cloth);let lc=mpick(cloth);if(lc===jc)lc='#22252e';
   iTorso.setColorAt(i,C(jc));iAL.setColorAt(i,C(jc));iAR.setColorAt(i,C(jc));iLL.setColorAt(i,C(lc));iLR.setColorAt(i,C(lc));
-  iHead.setColorAt(i,C(mpick(skin)));iHat.setColorAt(i,C(mpick(hats)));iUmb.setColorAt(i,C(mpick(umbCols)));
+  iHead.setColorAt(i,C(mpick(skin)));const hatOn=Math.random()<.55;iHat.setColorAt(i,C(hatOn?mpick(hats):mpick(HAIRS)));iUmb.setColorAt(i,C(mpick(umbCols)));
   const o={type,hat:Math.random()<.55,hasUmb:Math.random()<.5,ph:Math.random()*6,v:mr(1,1.7),x:0,z:0,rot:0};
   if(type==='walk'){o.dir=Math.random()<.5?1:-1;o.x=(Math.random()<.5?-1:1)*(14.3+Math.random()*1.5);o.z=8+Math.random()*(ZE-16);o.v*=Math.random()<.2?1.7:1;o.rot=o.dir>0?0:PI}
+  else if(type==='bus'){const st=BSTOPS[si];o.si=si;o.state='idle';o.t=0;o.v=mr(1.3,1.7);o.sx=st.s*14.25;o.sz=st.z+((peds.length%3)-1)*.95+mr(-.15,.15);o.x=o.sx;o.z=o.sz;o.rot=-st.s*PI/2;o.hasUmb=false}
   else{o.state='wait';o.t=0;o.kc=0;o.side=1;o.x=12.8;o.delay=0;o.v=mr(1.5,1.8)}
   peds.push(o);
 }
 for(let i=0;i<NP;i++)addPed('walk');
 for(let i=0;i<NC;i++)addPed('cross');
+for(let i=0;i<NBP;i++)addPed('bus',i%6);
 inst.forEach(m=>{if(m.instanceColor)m.instanceColor.needsUpdate=true});
 const pedBlobs=new THREE.InstancedMesh(pedBlobG,blobMat,NI);pedBlobs.frustumCulled=false;scene.add(pedBlobs);
 const dm=new THREE.Object3D();
@@ -1412,7 +1425,7 @@ function obstacles(v,m){
     if(Math.abs(dx*fz-dz*fx)<v.hw+o.hw+m){const g=al-v.half-o.half;if(g<gv)gv=g}}
   if(amb.on&&v!==amb){const o=amb,dx=o.x-v.x,dz=o.z-v.z;if(dx*dx+dz*dz<900){const al=dx*fx+dz*fz;if(al>0&&Math.sin(o.psi)*fx+Math.cos(o.psi)*fz>=.5&&Math.abs(dx*fz-dz*fx)<v.hw+o.hw+m){const g=al-v.half-o.half;if(g<gv)gv=g}}}
   const ped=(x,z)=>{const dx=x-v.x,dz=z-v.z;if(dx*dx+dz*dz>900)return;const al=dx*fx+dz*fz;if(al<=0)return;if(Math.abs(dx*fz-dz*fx)<v.hw+.6){const g=al-v.half-.3;if(g<gp)gp=g}};
-  for(let i=0;i<peds.length;i++){const p=peds[i];if(Math.abs(p.x)<12.6)ped(p.x,p.z)}
+  for(let i=0;i<peds.length;i++){const p=peds[i];if(p.type!=='bus'&&Math.abs(p.x)<12.6)ped(p.x,p.z)}
   if(mode==='walk'&&Math.abs(camX)<12.4)ped(camX,camZ);
   return [gv,gp]}
 function roadClear(z){if(amb.on&&Math.abs(amb.x)<12.5&&Math.abs(amb.z-z)<(amb.v>1?22:6))return false;for(let i=0;i<veh.length;i++){const v=veh[i];if(Math.abs(v.x)<12.5&&Math.abs(v.z-z)<v.half+2.8)return false}return true}
@@ -1430,7 +1443,7 @@ function addVeh(lane,a,g,half,vmax,u,bike){const p=mkPath(a);scene.add(g);const 
 
 // ---------- real car model: Ferrari 458 Italia from the three.js examples (credit in README)
 const FEXT=/^(body|glass|chrome|lights|leds|lights_red|plastic_gray|metal|carbon_fibre|carbon_fibre_trim|grills|wipers|blue|yellow_trim|wheel(_\d)?|tire(_\d)?|rim_\w+|centre(_\d)?)$/;
-let ferrariProto=null;
+let ferrariProto=null,ferrSign=1;
 function ferrariInst(col,moving){
   const g=ferrariProto.clone(true);
   g.traverse(o=>{if(!o.isMesh)return;
@@ -1451,12 +1464,12 @@ function loadFerrari(){
     root.traverse(o=>{if(o.isMesh&&o.name==='lights'){const bb=new THREE.Box3().setFromObject(o);lz=(bb.min.z+bb.max.z)/2}});
     const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;
     root.position.set(-cx,-b.min.y,-cz);
-    const inner=new THREE.Group();inner.add(root);if(lz!==null&&lz<cz)inner.rotation.y=PI;
+    const inner=new THREE.Group();inner.add(root);if(lz!==null&&lz<cz)inner.rotation.y=PI;ferrSign=inner.rotation.y?-1:1;
     ferrariProto=new THREE.Group();ferrariProto.add(inner);
     // two moving ones replace sedans in the traffic loop, one is parked at the kerb
     [[0,'#c4121a'],[26,'#16171b']].forEach(a=>{const v=veh[a[0]];if(!v||v.bike||v.half>4)return;
       v.g.children.forEach(c=>{if((c.isMesh||c.isGroup)&&c.material!==coneMat&&c.material!==lampOn)c.visible=false});
-      v.g.add(ferrariInst(a[1],true))});
+      const fg=ferrariInst(a[1],true);const nodes=[];fg.traverse(o=>{if(/^wheel_(fl|fr|rl|rr)$/.test(o.name))nodes.push(o)});v.g.userData.fw={nodes,sign:ferrSign};v.g.add(fg)});
     const pk=ferrariInst('#e6c200',false);pk.position.set(10.75,0,90);pk.rotation.y=PI;scene.add(pk);
   },undefined,()=>{});
 }
@@ -1474,7 +1487,7 @@ function loadMilk(){
     [5,23,33].forEach(i=>{const v=veh[i];if(!v||v.bike||v.half>4)return;
       v.g.children.forEach(c=>{if((c.isMesh||c.isGroup)&&c.material!==coneMat&&c.material!==lampOn)c.visible=false});
       v.g.add(milkProto.clone(true))});
-    const pk=milkProto.clone(true);pk.position.set(-10.75,0,102);scene.add(pk);
+    const pk=milkProto.clone(true);pk.position.set(-10.75,0,48);scene.add(pk);
   },undefined,()=>{});
 }
 // ---------- signal
@@ -1704,6 +1717,42 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();lastDra
 // ---------- loop
 let last=performance.now(),T=0,started=false;
 const b2=new THREE.Vector3();
+// ---------- bus stop controller (outer lane buses): approach the bay, open doors, passengers board and alight, pull out
+function uAtZ(p,leg,z){const sg=p.segs.find(q=>q.t===0&&q.leg===leg);return sg.u0+(z-sg.z0)*sg.dz}
+function busCtl(v,dt){
+  const ud=v.g.userData,Lt=v.p.Lt;
+  const b=v.bs||(v.bs={st:'run',lat:0,t:0,k:-1,lastK:-1,door:0,load:(ud.paxN||0)*5,dw:6,su:BSTOPS.map(q=>uAtZ(v.p,q.leg,q.z)-4.15)});
+  const dsOf=k=>((b.su[k]-v.u)%Lt+Lt)%Lt;
+  let lim=Infinity,tl=0;
+  if(b.lastK>=0&&dsOf(b.lastK)>Lt/2)b.lastK=-1;
+  if(b.st==='run'){
+    let bk=-1,bd=26;for(let k=0;k<BSTOPS.length;k++){if(k===b.lastK)continue;const d=dsOf(k);if(d<bd){bd=d;bk=k}}
+    if(bk>=0){b.st='app';b.k=bk}
+  }
+  if(b.st==='app'){
+    const d=dsOf(b.k),dd=d>Lt/2?0:d;
+    tl=-3*clamp((26-dd)/14,0,1);lim=Math.sqrt(7*Math.max(0,dd-.12))+.2;
+    if(dd<.7&&v.v<.5&&b.lat<-2.8){b.st='dwell';b.t=0;b.dw=6+Math.random()*7;b.lastK=b.k;const st=BSTOPS[b.k];st.open=true;
+      b.load=clamp(b.load+((Math.random()*5)|0)-2,2,15);
+      peds.forEach(p=>{if(p.type!=='bus'||p.si!==b.k)return;
+        if(p.state==='idle'&&Math.random()<.6){p.state='wait2';p.t=mr(.6,4.5)}
+        else if(p.state==='in'&&p.t>14){p.state='aWait';p.t=mr(.8,5.5)}})}
+  }else if(b.st==='dwell'){
+    tl=-3;lim=0;b.t+=dt;b.door=Math.min(1,b.door+dt*1.4);
+    const st=BSTOPS[b.k];let busy=false;peds.forEach(p=>{if(p.type==='bus'&&p.si===b.k&&(p.state==='wait2'||p.state==='toBus'||p.state==='aWait'))busy=true});
+    if(b.t>b.dw&&!busy){st.open=false;b.st='close'}
+  }else if(b.st==='close'){
+    tl=-3;lim=0;b.door=Math.max(0,b.door-dt*1.4);if(b.door<.02){b.st='leave'}
+  }else if(b.st==='leave'){
+    tl=-3;lim=0;let clear=true;
+    LANES.c2.forEach(o=>{if(o===v)return;const dl=((v.u-o.u)%Lt+Lt)%Lt;if(dl<16&&o.v>.5&&!(o.bs&&o.bs.lat<-1.4))clear=false});
+    if(clear){b.st='run';tl=0;lim=Infinity}
+  }
+  if(b.st==='run'||b.st==='leave'&&false)tl=0;
+  b.lat+=(tl-b.lat)*Math.min(1,dt*(b.st==='run'?1.3:1.6));if(Math.abs(b.lat)<.005)b.lat=0;
+  ud.doors.forEach(d=>{d.g.position.z=d.z+d.dir*b.door*1.15});
+  const pn=clamp(Math.ceil(b.load/5),1,3);if(ud.paxN!==pn)setBusPax(v.g,pn);
+  return lim}
 function frame(now){
   requestAnimationFrame(frame);
   if(now-lastDraw<14.5)return;
@@ -1753,23 +1802,37 @@ function frame(now){
     const Ls=LANES[key];
     Ls.forEach(v=>{
       let gap=Infinity;
-      Ls.forEach(o=>{if(o===v)return;let dl=((o.u-v.u)%v.p.Lt+v.p.Lt)%v.p.Lt;const g=dl-v.half-o.half;if(g<gap)gap=g});
+      Ls.forEach(o=>{if(o===v||(o.bs&&o.bs.lat<-1.4&&o.bs.st!=='leave'))return;let dl=((o.u-v.u)%v.p.Lt+v.p.Lt)%v.p.Lt;const g=dl-v.half-o.half;if(g<gap)gap=g});
       v.dir=v.leg===0?1:v.leg===6?-1:0;v.inMain=v.dir!==0&&v.z>0&&v.z<ZE;
       const sdv=stopDist(v);
       let tn=false;for(let q=0;q<v.p.arcs.length;q++){const ar=v.p.arcs[q];if(v.u>ar[0]-6&&v.u<ar[1]+4){tn=true;break}}
-      const ob=obstacles(v),vd=Math.min(tn?3.6:v.vmax,Math.sqrt(8*Math.max(0,gap-2.2)),Math.sqrt(7*Math.max(0,sdv-.6)),Math.sqrt(8*Math.max(0,ob[0]-2)),Math.sqrt(8*Math.max(0,ob[1]-2.6)));
+      const ob=obstacles(v);let bsl=Infinity;
+      if(v.g.userData.isBus)bsl=busCtl(v,dt);
+      const vd=Math.min(bsl,tn?3.6:v.vmax,Math.sqrt(8*Math.max(0,gap-2.2)),Math.sqrt(7*Math.max(0,sdv-.6)),Math.sqrt(8*Math.max(0,ob[0]-2)),Math.sqrt(8*Math.max(0,ob[1]-2.6)));
       v.v+=clamp(vd-v.v,-8*dt,2.2*dt);if(ob[0]<.5||ob[1]<1.2)v.v=0;
       v.u+=v.v*dt;if(v.u>=v.p.Lt)v.u-=v.p.Lt;
       pathAt(v.p,v.u,v);
+      if(v.bs&&v.bs.lat){const L=v.bs.lat;v.x+=Math.cos(v.psi)*L;v.z-=Math.sin(v.psi)*L}
       v.g.visible=Math.hypot(v.x-camera.position.x,v.z-camZ)<175;v.g.position.set(v.x,0,v.z);v.g.rotation.y=v.psi;
       {const ud=v.g.userData,ax=ud.ax;if(ax&&v.g.visible){const w=v.v*dt/ax.r;ax.m[0].rotation.x+=w;ax.m[1].rotation.x+=w}
+       if(ud.fw&&v.g.visible){const w=v.v*dt/.358*ud.fw.sign;ud.fw.nodes.forEach(n=>n.rotation.x+=w)}
        if(ud.bk&&v.g.visible)bikeAnim(v.g,dt,v.v)}
     });
   });
   // pedestrians
   peds.forEach((p,i)=>{
     let sw2=0,yb=.15;
-    if(p.type==='walk'){
+    if(p.type==='bus'){
+      const st=BSTOPS[p.si],S=st.z,dr=st.dir;
+      const go=(tx,tz,nx)=>{const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.12){return true}const q=Math.min(d,p.v*dt);p.x+=dx/d*q;p.z+=dz/d*q;p.rot=Math.atan2(dx,dz);p.ph+=p.v*dt*3.6;sw2=Math.sin(p.ph)*.6;yb=.15+Math.abs(Math.sin(p.ph))*.025;return false};
+      if(p.state==='idle'){p.x=p.sx;p.z=p.sz;p.rot=-st.s*PI/2}
+      else if(p.state==='wait2'){p.t-=dt;p.rot=-st.s*PI/2;if(p.t<=0)p.state='toBus'}
+      else if(p.state==='toBus'){if(go(st.s*12.3,S+(p.sz-S)*.15)){p.state='in';p.t=0}}
+      else if(p.state==='in'){p.t+=dt;if(p.t>120){p.state='arrive';p.x=st.s*16.5;p.z=p.sz+(Math.random()-.5)*4}}
+      else if(p.state==='aWait'){p.t-=dt;if(p.t<=0){p.state='fromBus';p.x=st.s*12.3;p.z=S-dr*5.15}}
+      else if(p.state==='fromBus'||p.state==='arrive'){if(go(p.sx,p.sz)){p.state='idle'}}
+      p.hid=p.state==='in'||p.state==='aWait';
+    }else if(p.type==='walk'){
       p.z+=p.dir*p.v*dt;if(p.z>ZE-7&&p.dir>0){p.dir=-1;p.rot=PI}else if(p.z<7&&p.dir<0){p.dir=1;p.rot=0}
       p.ph+=p.v*dt*3.6;sw2=Math.sin(p.ph)*.6;yb=.15+Math.abs(Math.sin(p.ph))*.025;
     }else{
@@ -1789,8 +1852,9 @@ function frame(now){
       }
       p.rot=-p.side*PI/2;
     }
+    if(p.hid){inst.forEach(m=>m.setMatrixAt(i,ZERO));pedBlobs.setMatrixAt(i,ZERO);return}
     M1.makeRotationY(p.rot);M1.setPosition(p.x,yb,p.z);
-    iTorso.setMatrixAt(i,M1);iHead.setMatrixAt(i,M1);iHat.setMatrixAt(i,p.hat?M1:ZERO);
+    iTorso.setMatrixAt(i,M1);iHead.setMatrixAt(i,M1);iHat.setMatrixAt(i,M1);
     setPart(iLL,i,-.1,.83,0,sw2);setPart(iLR,i,.1,.83,0,-sw2);setPart(iAL,i,-.27,1.4,0,-sw2*.8);setPart(iAR,i,.27,1.4,0,sw2*.8);
     iUmb.setMatrixAt(i,(wxI!==2&&p.hasUmb)?M1:ZERO);
     dm.position.set(p.x,.17,p.z);dm.updateMatrix();pedBlobs.setMatrixAt(i,dm.matrix);
