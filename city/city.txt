@@ -1,0 +1,54 @@
+# TINY CITY PLAN  (Claude edits this file when you ask for changes)
+# Tiles run 1..30 in x (west to east) and 1..30 in z (north to south).
+# Commands:  road x1 z1 x2 z2 | zone R|C|I x1 z1 x2 z2 [high] | place TYPE x z
+#            water x1 z1 x2 z2 | forest x1 z1 x2 z2 | clear x1 z1 x2 z2
+# TYPE: power wind water police fire clinic school park landfill
+# A road touching the map edge (x=1, x=30, z=1 or z=30) is an outside connection.
+
+# Highway entrance and main avenue
+road 1 15 30 15
+# Cross streets
+road 8 6 8 25
+road 16 6 16 25
+road 24 6 24 25
+road 2 10 29 10
+road 2 20 29 20
+
+# Residential
+zone R 2 11 7 14
+zone R 2 16 7 19
+zone R 2 6 7 9
+zone R 2 21 7 25
+zone R 9 21 15 25
+zone R 9 6 15 9
+zone R 9 11 15 14 high
+zone R 9 16 15 19
+# Commercial
+zone C 17 11 23 14
+zone C 17 16 23 19
+zone C 17 6 23 9
+# Industrial
+zone I 25 11 29 14
+zone I 25 16 29 19
+zone I 25 21 29 25
+zone I 25 6 29 9
+zone R 17 21 23 25
+
+# Terrain
+water 2 27 29 30
+forest 1 1 30 4
+
+# Utilities and services
+place power 28 8
+place wind 26 8
+place water 5 22
+place landfill 28 22
+place police 12 17
+place fire 20 18
+place clinic 12 12
+place school 20 12
+place park 12 8
+place park 5 8
+place water 12 22
+place water 22 22
+place power 26 22
