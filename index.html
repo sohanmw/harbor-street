@@ -478,7 +478,7 @@ const skin=['#f0c8a0','#d9a577','#a9744e','#7b4f33','#e8b996','#5a3a28'];
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.04,envMapIntensity:.55});
 const trimVC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.6,envMapIntensity:1.1});
 const wheelVC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.45,envMapIntensity:.9});
-const glassCar=new THREE.MeshStandardMaterial({color:C('#0e1726'),roughness:.05,metalness:.5,envMapIntensity:2.1,transparent:true,opacity:.34,depthWrite:false});
+const glassCar=new THREE.MeshStandardMaterial({color:C('#0b1320'),roughness:.05,metalness:.5,envMapIntensity:2.1,transparent:true,opacity:.62,depthWrite:false});
 const _m4=new THREE.Matrix4(),_q4=new THREE.Quaternion(),_e4=new THREE.Euler(),_p4=new THREE.Vector3(),_s4=new THREE.Vector3(),_d4=new THREE.Vector3();
 const UPV=new THREE.Vector3(0,1,0),AXV=new THREE.Vector3(1,0,0);
 function xf(g,x,y,z,rx,ry,rz,sx,sy,sz){g=g.clone();_e4.set(rx||0,ry||0,rz||0);_q4.setFromEuler(_e4);_m4.compose(_p4.set(x||0,y||0,z||0),_q4,_s4.set(sx||1,sy||1,sz||1));g.applyMatrix4(_m4);return g}
@@ -539,7 +539,7 @@ function loftCabin(T){
     for(let j=0;j<NP-1;j++){const a=i*NP+j,b=i*NP+j+1,cc=(i+1)*NP+j,d=(i+1)*NP+j+1;
       const roofSeg=j>=2&&j<=5,side=j<=1||j>=6;
       let paintQ=false;
-      if(roofSeg&&zc>c.zC-.1&&zc<c.zB+.1)paintQ=true;
+      if(roofSeg&&zc>c.zC-.55&&zc<c.zB+.2)paintQ=true;
       if(side&&(zc<c.zS||c.pil.some(p=>Math.abs(zc-p)<.05)))paintQ=true;
       (paintQ?iR:iG).push(a,cc,b,b,cc,d)}}
   const pa=new THREE.Float32BufferAttribute(pos,3),gg=new THREE.BufferGeometry(),gr=new THREE.BufferGeometry();
@@ -552,10 +552,9 @@ function mkAxle(r,xo,w){const parts=[],rr=r*.68,hw=w/2;
   [-1,1].forEach(s=>{
     const prof=[[rr*.9,-hw],[r*.86,-hw],[r*.97,-hw*.85],[r,-hw*.5],[r,hw*.5],[r*.97,hw*.85],[r*.86,hw],[rr*.9,hw]].map(p=>new THREE.Vector2(p[0],p[1]));
     let g=new THREE.LatheGeometry(prof,24);g.rotateZ(PI/2);colorize(g,'#111113');parts.push(xf(g,s*xo,0,0));
-    g=new THREE.CylinderGeometry(rr*.98,rr*.98,.03,20);g.rotateZ(PI/2);colorize(g,'#17181b');parts.push(xf(g,s*(xo+hw*.62),0,0));
-    for(let k=0;k<5;k++){g=new THREE.BoxGeometry(.024,.05,rr*1.7);colorize(g,'#c3c7cd');parts.push(xf(g,s*(xo+hw*.66),0,0,k*PI*2/5,0,0))}
-    g=new THREE.CylinderGeometry(.05,.05,.04,10);g.rotateZ(PI/2);colorize(g,'#d6d9de');parts.push(xf(g,s*(xo+hw*.7),0,0));
-    g=new THREE.CylinderGeometry(rr*.99,rr*.99,.03,20);g.rotateZ(PI/2);colorize(g,'#aeb2b8');parts.push(xf(g,s*(xo+hw*.78),0,0));
+    g=new THREE.CylinderGeometry(rr*.98,rr*.98,.03,20);g.rotateZ(PI/2);colorize(g,'#2a2c31');parts.push(xf(g,s*(xo+hw*.62),0,0));
+    for(let k=0;k<5;k++){g=new THREE.BoxGeometry(.024,.05,rr*1.7);colorize(g,'#c3c7cd');parts.push(xf(g,s*(xo+hw*.8),0,0,k*PI*2/5,0,0))}
+    g=new THREE.CylinderGeometry(.05,.05,.04,10);g.rotateZ(PI/2);colorize(g,'#d6d9de');parts.push(xf(g,s*(xo+hw*.86),0,0));
   });
   return mergeG(parts)}
 const axleCache={};
@@ -664,7 +663,7 @@ function buildType(d,name){
   T.seatsDark=mkSeats('#25252a');T.seatsBeige=mkSeats('#b9ab8e');
   return T}
 const paints={};
-function paint(col){return paints[col]||(paints[col]=new THREE.MeshPhysicalMaterial({color:C(col),roughness:.34,metalness:.6,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.15}))}
+function paint(col){return paints[col]||(paints[col]=new THREE.MeshPhysicalMaterial({color:C(col),roughness:.34,metalness:.6,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.15,side:THREE.DoubleSide}))}
 function makeCar(col,moving,tn,opt){
   opt=opt||{};const T=getType(tn||pickType());
   const g=new THREE.Group();
